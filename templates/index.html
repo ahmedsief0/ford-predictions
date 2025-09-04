@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ford Price Predictor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to right, #141e30, #243b55);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      overflow: hidden;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 700px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      animation: fadeInUp 1s ease forwards;
+      transform: translateY(30px);
+      opacity: 0;
+    }
+
+    @keyframes fadeInUp {
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .logo {
+      display: block;
+      margin: 0 auto 20px;
+      max-width: 120px;
+      animation: fadeIn 1s ease-in;
+      transition: transform 0.3s ease;
+    }
+
+    .logo:hover {
+      transform: scale(1.05);
+    }
+
+    h2 {
+      text-align: center;
+      font-size: 32px;
+      margin-bottom: 30px;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: slideIn 1s ease-out;
+    }
+
+    @keyframes slideIn {
+      0% {opacity: 0; transform: translateY(-20px);}
+      100% {opacity: 1; transform: translateY(0);}
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    form div {
+      position: relative;
+    }
+
+    label {
+      position: absolute;
+      top: 12px;
+      left: 15px;
+      color: #ccc;
+      font-size: 13px;
+      pointer-events: none;
+      transition: 0.2s;
+    }
+
+    input:focus + label,
+    input:not(:placeholder-shown) + label,
+    select:focus + label,
+    select:not([value=""]) + label {
+      top: -8px;
+      left: 12px;
+      font-size: 11px;
+      color: #00f2fe;
+      background: rgba(0,0,0,0.5);
+      padding: 0 5px;
+      border-radius: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 16px 12px 8px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.2);
+      color: #000;
+      font-size: 14px;
+      transition: 0.3s;
+      margin-top: 10px;
+      appearance: none;
+    }
+
+    option {
+      color: #000;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      background: rgba(255,255,255,0.3);
+    }
+
+    button {
+      grid-column: span 2;
+      margin-top: 25px;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 20px rgba(0, 242, 254, 0.4);
+    }
+
+    .result, .error {
+      margin-top: 30px;
+      text-align: center;
+      font-size: 18px;
+      padding: 12px;
+      border-radius: 10px;
+      animation: fadeIn 0.8s ease-in;
+    }
+
+    .result {
+      background: rgba(0, 255, 100, 0.1);
+      color: #2effa0;
+    }
+
+    .error {
+      background: rgba(255, 0, 0, 0.1);
+      color: #ff4c4c;
+    }
+
+    @media (max-width: 600px) {
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Ford Logo -->
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Ford_logo_flat.svg/512px-Ford_logo_flat.svg.png" 
+         alt="Ford Logo" class="logo">
+
+    <h2>Resale Price Predictor</h2>
+    <form method="POST">
+      <div>
+        <input type="number" name="year" placeholder=" " required min="1990" max="2025">
+        <label>Year</label>
+      </div>
+      <div>
+        <input type="number" name="mileage" placeholder=" " required min="0" max="1000000">
+        <label>Mileage</label>
+      </div>
+      <div>
+        <input type="number" name="tax" placeholder=" " required step="0.1" required min="0" max="600">
+        <label>Tax</label>
+      </div>
+      <div>
+        <input type="number" name="mpg" placeholder=" " required step="0.1" required min="10" max="150">
+        <label>MPG</label>
+      </div>
+      <div>
+        <input type="number" name="engineSize" placeholder=" " required step="0.1" min="0.5" max="6.0">
+        <label>Engine Size</label>
+      </div>
+      <div>
+        <select name="model" required>
+          <option value="" disabled selected hidden></option>
+          {% for model in models %}
+            <option value="{{ model }}">{{ model }}</option>
+          {% endfor %}
+        </select>
+        <label>Model</label>
+      </div>
+      <div>
+        <select name="transmission" required>
+          <option value="" disabled selected hidden></option>
+          <option value="Automatic">Automatic</option>
+          <option value="Manual">Manual</option>
+          <option value="Semi-Auto">Semi-Auto</option>
+        </select>
+        <label>Transmission</label>
+      </div>
+      <div>
+        <select name="fuelType" required>
+          <option value="" disabled selected hidden></option>
+          <option value="Diesel">Diesel</option>
+          <option value="Electric">Electric</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="Other">Other</option>
+          <option value="Petrol">Petrol</option>
+        </select>
+        <label>Fuel Type</label>
+      </div>
+      <button type="submit">🚗 Predict Resale Price</button>
+    </form>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    {% if prediction is not none %}
+      <div class="result">
+        Predicted Price: <strong>£{{ prediction }}</strong>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>
