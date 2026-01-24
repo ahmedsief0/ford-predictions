@@ -1,63 +1,63 @@
-from flask import Flask, render_template, request
+import streamlit as st
 import numpy as np
 import pandas as pd
 import joblib
-
-app = Flask(__name__)
 
 # تحميل النموذج وملفات المعالجة
 model = joblib.load("price_predictor_model.pkl")
 scaler = joblib.load("scaler.pkl")
 model_encoder = joblib.load("model_encoder.pkl")
-model_features = joblib.load("model_features.pkl")  # ترتيب الأعمدة في التدريب
+model_features = joblib.load("model_features.pkl")
 
-# موديلات السيارات المستخدمة في الـ select box
+# موديلات السيارات
 models = list(model_encoder.classes_)
 
-@app.route("/", methods=["GET", "POST"])
-def index():
-    prediction = None
-    error = None
+st.set_page_config(page_title="Ford Price Prediction", layout="centered")
+st.title("🚗 Ford Car Price Prediction")
 
-    if request.method == "POST":
-        try:
-            # استلام البيانات من اليوزر
-            data = {
-                "year": float(request.form["year"]),
-                "mileage": float(request.form["mileage"]),
-                "tax": float(request.form["tax"]),
-                "mpg": float(request.form["mpg"]),
-                "engineSize": float(request.form["engineSize"]),
-                "model": request.form["model"],
-                "transmission": request.form["transmission"],
-                "fuelType": request.form["fuelType"]
-            }
+# --------- Inputs ----------
+col1, col2 = st.columns(2)
 
-            # ترميز الموديل
-            data["model"] = model_encoder.transform([data["model"]])[0]
+with col1:
+    year = st.number_input("Model Year", min_value=2000, max_value=2025, value=2018)
+    mileage = st.number_input("Mileage", min_value=0.0, value=30000.0)
+    tax = st.number_input("Tax", min_value=0.0, value=150.0)
+    mpg = st.number_input("MPG", min_value=0.0, value=50.0)
 
-            # تحويل إلى DataFrame
-            df = pd.DataFrame([data])
+with col2:
+    engineSize = st.number_input("Engine Size", min_value=0.5, value=1.5)
+    model_name = st.selectbox("Car Model", models)
+    transmission = st.selectbox("Transmission", ["Manual", "Automatic", "Semi-Auto"])
+    fuelType = st.selectbox("Fuel Type", ["Petrol", "Diesel", "Hybrid", "Electric"])
 
-            # تحجيم الأعمدة الرقمية
-            numeric_cols = ["mpg", "mileage", "engineSize", "tax", "year"]
-            df[numeric_cols] = scaler.transform(df[numeric_cols])
+# --------- Prediction ----------
+if st.button("Predict Price"):
+    try:
+        data = {
+            "year": year,
+            "mileage": mileage,
+            "tax": tax,
+            "mpg": mpg,
+            "engineSize": engineSize,
+            "model": model_name,
+            "transmission": transmission,
+            "fuelType": fuelType
+        }
 
-            # One-hot encoding لباقي الأعمدة
-            df = pd.get_dummies(df)
+        # Encode model
+        data["model"] = model_encoder.transform([data["model"]])[0]
 
-            # إعادة ترتيب الأعمدة مثل التدريب
-            df = df.reindex(columns=model_features, fill_value=0)
+        df = pd.DataFrame([data])
 
-            # التنبؤ
-            price = model.predict(df)[0]
-            prediction = round(price, 2)
+        numeric_cols = ["mpg", "mileage", "engineSize", "tax", "year"]
+        df[numeric_cols] = scaler.transform(df[numeric_cols])
 
-        except Exception as e:
-            error = f"Error: {str(e)}"
+        df = pd.get_dummies(df)
+        df = df.reindex(columns=model_features, fill_value=0)
 
-    return render_template("index.html", prediction=prediction, models=models, error=error)
+        price = model.predict(df)[0]
 
+        st.success(f"💰 Estimated Price: £{price:,.2f}")
 
-if __name__ == "__main__":
-    app.run(debug=True)
+    except Exception as e:
+        st.error(f"Error: {e}")
